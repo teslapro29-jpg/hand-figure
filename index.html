@@ -56,16 +56,13 @@ button:focus-visible{outline:2px solid #ffd24a;outline-offset:2px}
 <div id="toast"></div>
 <div id="side"><button id="snap" aria-label="Rasm">📸</button><button id="rec" aria-label="Video yozish">⏺</button><button id="snd" aria-label="Ovoz">🔊</button></div>
 <nav id="bar" aria-label="Boshqaruv">
-  <button data-m="0" class="on">✨ Zarra</button>
-  <button data-m="1">🔷 Prizma</button>
-  <button data-m="2">✍️ Chiz</button>
-  <button data-m="3">🧊 3D</button>
+  <button data-m="3" class="on">🧊 3D shakllar</button>
   <button id="shape">🌀 Shakl</button>
   <button id="color">🎨 Rang</button>
   <button id="skel" class="on">🖐 Skelet</button>
   <button id="cam">🔄 Kamera</button>
 </nav>
-<div id="solid-controls" aria-label="3D shakllar boshqaruvi">
+<div id="solid-controls" class="show" aria-label="3D shakllar boshqaruvi">
   <select id="solid-shape" aria-label="3D shakl tanlash">
     <option value="0">Kub</option><option value="1">Shar</option><option value="2">Piramida</option>
     <option value="3">Konus</option><option value="4">Silindr</option><option value="5">Torus</option>
@@ -90,7 +87,7 @@ button:focus-visible{outline:2px solid #ffd24a;outline-offset:2px}
 'use strict';
 const $=s=>document.querySelector(s),video=$('#v');
 const mobile=/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)||innerWidth<700;
-let W=innerWidth,H=innerHeight,mode=0,shapeI=0,palI=0,mix=1,showSk=true,hs=[],lastSeen=0,hands=null;
+let W=innerWidth,H=innerHeight,mode=3,shapeI=0,palI=0,mix=1,showSk=true,hs=[],lastSeen=0,hands=null;
 const gpu=(()=>{try{const g=document.createElement('canvas').getContext('webgl'),e=g&&g.getExtension('WEBGL_debug_renderer_info'),r=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'',l=g&&g.getExtension('WEBGL_lose_context');l&&l.loseContext();return r}catch(e){return ''}})();
 const low=mobile&&(/Mali-(T|G[1-6]\d\b)|Adreno.*\b[3-5]\d\d\b|PowerVR/i.test(gpu)||(navigator.hardwareConcurrency||8)<=6);
 let dpr=Math.min(devicePixelRatio||1,low?1.25:mobile?1.5:2);const SZ=low?128:mobile?192:256,N=SZ*SZ;
@@ -250,7 +247,7 @@ function onResults(r){
  }).sort((a,b)=>a.cx-b.cx);
  lastSeen=performance.now();
 }
-const S={x:W/2,y:H/2,s:150,roll:0,ang:0,len:300,pinch:0,vis:0,spin:0};
+const S={x:W/2,y:H/2,s:150,roll:0,ang:0,len:300,pinch:0,open:0,hands:0,vis:0,spin:0};
 const m4=new THREE.Matrix4(),eu=new THREE.Euler(),hint=$('#hint');let hintTxt='';
 const TIPS=['✋/✊ o‘lcham · 🤏 yoki 👏 qarsak — portlash · ✌️ ☝️ 👍 🤟 🤙 3 barmoq — shakllar · ⇆ surish — shakl · ⇅ rang/rejim','🙌 Ikki qo‘l orasida shakl · 🤏 tez aylanadi · ✌️ ☝️ 👍 🤟 — shakl turi · ⇆ ⇅ surish','🤏 Chimchilab havoda chizing · ⇅ yuqoriga — rang, pastga — rejim','🧊 Haqiqiy 3D shakl · qo‘lni surib aylantiring · pastdagi + / − bilan o‘lchamni sozlang'];
 
@@ -262,6 +259,7 @@ function update(dt,t){
   tx=(a.cx+b.cx)/2;ty=(a.cy+b.cy)/2;ta=tr=Math.atan2(-dy,dx);ts=Math.min(d/2*(.7+.5*(a.open+b.open)/2),mn*.9);tl=d*1.15;tv=1;tp=Math.max(a.pinch,b.pinch)}
  const k=1-Math.exp(-dt*(n?16:5)),ks=1-Math.exp(-dt*10);
  S.x+=(tx-S.x)*k;S.y+=(ty-S.y)*k;S.s+=(ts-S.s)*ks;if(tl)S.len+=(tl-S.len)*ks;
+ S.hands=n;const openTarget=n===1?hs[0].open:n>1?(hs[0].open+hs[1].open)/2:0;S.open+=(openTarget-S.open)*(1-Math.exp(-dt*12));
  S.roll+=wrap(tr-S.roll)*ks;S.ang+=wrap(ta-S.ang)*k;
  S.pinch+=(tp-S.pinch)*(1-Math.exp(-dt*12));S.vis+=(tv-S.vis)*(1-Math.exp(-dt*8));
  S.spin+=dt*(.7+S.pinch*5);
@@ -270,16 +268,17 @@ function update(dt,t){
  U.uT.value=t;U.uMix.value=mix;U.uS.value=S.s;S.shock=(S.shock||0)*Math.exp(-dt*2.5);U.uB.value=Math.max(S.pinch*.9,S.shock*1.5);U.uC.value.set(S.x,H-S.y,0);
  U.uPx.value=dpr*Math.min(2,Math.max(.9,mn/420))*(SZ<160?1.3:1);
  U.uRot.value.setFromMatrix4(m4.makeRotationFromEuler(eu.set((.5-S.y/H)*.7+.2*Math.sin(t*.4),(S.x/W-.5)*.9,S.roll,'XYZ')));
- pts.visible=ph.visible=mode===0;pr.visible=mode===1&&S.vis>.02;
+ pts.visible=ph.visible=pr.visible=false;
  if(pr.visible){const L=Math.max(S.len,1)*S.vis,rad=Math.min(Math.max(L*.17,8),mn*.22);
   pr.position.set(S.x,H-S.y,0);pr.rotation.z=S.ang;pm.scale.set(L,rad,rad);pm.rotation.x=S.spin}
  solidRoot.visible=mode===3&&S.vis>.02;
  if(solidRoot.visible){
   solidRoot.position.set(S.x,H-S.y,-500);
   solidRoot.rotation.set((S.y/H-.5)*1.05,(S.x/W-.5)*1.7,S.roll+S.spin*.12);
-  solidRoot.scale.setScalar(solidScale*S.vis);
+  const handDrivenSize=n>1?Math.max(42,S.len*.48):Math.max(42,S.s*(.58+S.open*.72));
+  solidRoot.scale.setScalar(solidScale*handDrivenSize*S.vis);
  }
- const ht=n?TIPS[mode]:'✋ Qo‘l(lar)ingizni kameraga ko‘rsating';
+ const ht=n?'🧊 '+solidNames[solidIndex]+' · kaftni oching — kattalashadi · musht qiling — kichrayadi · qo‘lni suring — shakl siljiydi · burang — 3D aylanish':'✋ Qo‘lingizni kameraga ko‘rsating — 3D shakl qo‘lingizni kuzatadi';
  if(ht!==hintTxt){hint.textContent=hintTxt=ht}
  gesture(dt,n);audioTick();if(mode===2)trail(dt,t,n);else if(trailOn)clearTrail();
 }
@@ -317,8 +316,8 @@ const SHAPE_N=['Galaktika','Sfera','Yurak','Halqa','Yulduz','Saturn','Girdob','G
 let gk='',gt=0,armed=true,segI=0;
 function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),1400)}
 function nextShape(d,i){d=d||1;if(mode===1){segI=i==null?(segI+d+4)%4:i%4;mkPrism(SEG[segI]);toast('🔷 '+PRISM_N[segI])}else if(mode===3){setSolidShape(i==null?solidIndex+d:i)}else{shapeI=i==null?(shapeI+d+shapes.length)%shapes.length:i;setShape(shapeI);setMode(0);toast('🌀 '+SHAPE_N[shapeI])}sfx('shape')}
-function nextColor(){palI=(palI+1)%PAL.length;setPal();toast('🎨 '+PAL_N[palI]);sfx('color')}
-function nextMode(){setMode((mode+1)%3);toast(MODE_N[mode]);sfx('shape')}
+function nextColor(){palI=(palI+1)%PAL.length;setPal();solidMaterial.color.setHex(PAL[palI][1]);solidMaterial.emissive.setHex(PAL[palI][2]);toast('🎨 '+PAL_N[palI]);sfx('color')}
+function nextMode(){if(mode===3){nextColor();return}setMode(3);toast('🧊 3D shakllar');sfx('shape')}
 const GS={peace:2,point:3,thumb:4,rock:1,call:5,three:6};let sw=[],swT=0,gh=[],sg='',dh=[],clT=0;
 function gesture(dt,n){
  const raw=n&&mode!==2?(hs.map(h=>h.g).find(x=>GS[x]!=null)||''):'',cnt={};gh.push(raw);if(gh.length>12)gh.shift();gh.forEach(x=>cnt[x]=(cnt[x]||0)+1);for(const k in cnt)if(cnt[k]>=9)sg=k;const g=sg;
@@ -460,10 +459,11 @@ $('#go').onclick=async()=>{
 
 /* ---------- Tugmalar ---------- */
 const mb=document.querySelectorAll('[data-m]');
-const setMode=m=>{mode=m;mb.forEach(b=>b.classList.toggle('on',+b.dataset.m===m));$('#solid-controls').classList.toggle('show',m===3);hintTxt=''};
+const setMode=m=>{mode=3;mb.forEach(b=>b.classList.toggle('on',+b.dataset.m===3));$('#solid-controls').classList.add('show');hintTxt=''};
 mb.forEach(b=>b.onclick=()=>setMode(+b.dataset.m));
 $('#shape').onclick=()=>nextShape();$('#color').onclick=nextColor;
 $('#solid-shape').onchange=e=>setSolidShape(+e.target.value);
+solidMaterial.color.setHex(PAL[palI][1]);solidMaterial.emissive.setHex(PAL[palI][2]);
 $('#zoom-out').onclick=()=>setSolidScale(solidScale-.15);
 $('#zoom-in').onclick=()=>setSolidScale(solidScale+.15);
 $('#zoom-reset').onclick=()=>setSolidScale(1);
