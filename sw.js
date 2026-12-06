@@ -1,5 +1,5 @@
 /* Hand Control Magic: offline cache. Bump CACHE when assets change. */
-const CACHE='hcm-v4',MV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const CACHE='hcm-v5',MV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const LOCAL=['./','./index.html','./chat.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',MV+'/vision_bundle.mjs',
  MV+'/wasm/vision_wasm_internal.js',MV+'/wasm/vision_wasm_internal.wasm',MV+'/wasm/vision_wasm_nosimd_internal.js',MV+'/wasm/vision_wasm_nosimd_internal.wasm',
