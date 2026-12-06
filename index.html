@@ -275,7 +275,7 @@ function update(dt,t){
  if(solidRoot.visible){
   solidRoot.position.set(S.x,H-S.y,-500);
   solidRoot.rotation.set((S.y/H-.5)*1.05,(S.x/W-.5)*1.7,S.roll+S.spin*.12);
-  const handDrivenSize=n>1?Math.max(42,S.len*.48):Math.max(42,S.s*(.58+S.open*.72));
+  const handDrivenSize=Math.min(Math.min(W,H)*.42,Math.max(42,n>1?S.len*.48:S.s*(.24+S.open*.18)));
   solidRoot.scale.setScalar(solidScale*handDrivenSize*S.vis);
  }
  const ht=n?'🧊 '+solidNames[solidIndex]+' · kaftni oching — kattalashadi · musht qiling — kichrayadi · qo‘lni suring — shakl siljiydi · burang — 3D aylanish':'✋ Qo‘lingizni kameraga ko‘rsating — 3D shakl qo‘lingizni kuzatadi';
