@@ -275,7 +275,7 @@ function update(dt,t){
   pr.position.set(S.x,H-S.y,0);pr.rotation.z=S.ang;pm.scale.set(L,rad,rad);pm.rotation.x=S.spin}
  solidRoot.visible=mode===3&&S.vis>.02;
  if(solidRoot.visible){
-  solidRoot.position.set(S.x,H-S.y,0);
+  solidRoot.position.set(S.x,H-S.y,-500);
   solidRoot.rotation.set((S.y/H-.5)*1.05,(S.x/W-.5)*1.7,S.roll+S.spin*.12);
   solidRoot.scale.setScalar(solidScale*S.vis);
  }
