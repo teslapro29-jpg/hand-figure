@@ -38,6 +38,12 @@ button:focus-visible{outline:2px solid #ffd24a;outline-offset:2px}
 #start p{margin:0;max-width:32ch;opacity:.8}
 #go{padding:16px 42px;font-size:18px;font-weight:800;border-radius:32px;background:linear-gradient(135deg,#ffae2b,#ff4d6d);color:#fff;box-shadow:0 10px 34px #ff6a2a66}
 #msg{min-height:1.4em;font-size:13px;color:#ffc9a0}
+#solid-controls{position:fixed;z-index:3;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:7px;border:1px solid #ffffff26;border-radius:18px;background:rgba(8,12,22,.78);backdrop-filter:blur(16px);max-width:calc(100% - 18px)}
+#solid-controls.show{display:flex}
+#solid-controls select{max-width:min(42vw,180px);min-width:110px;color:#fff;background:#171b2b;border:1px solid #ffffff30;border-radius:12px;padding:9px 7px;font:600 12px system-ui}
+#solid-controls button{padding:9px 12px;border:1px solid #ffffff20;background:#ffffff12;border-radius:12px;font-size:16px}
+#solid-controls button:active{background:#ff8a1f}
+@media(max-width:390px){#solid-controls{gap:3px;padding:5px}#solid-controls button{padding:8px 9px}#solid-controls select{min-width:96px}}
 @media (prefers-reduced-motion:reduce){#start{transition:none}}
 </style>
 </head>
@@ -53,11 +59,23 @@ button:focus-visible{outline:2px solid #ffd24a;outline-offset:2px}
   <button data-m="0" class="on">✨ Zarra</button>
   <button data-m="1">🔷 Prizma</button>
   <button data-m="2">✍️ Chiz</button>
+  <button data-m="3">🧊 3D</button>
   <button id="shape">🌀 Shakl</button>
   <button id="color">🎨 Rang</button>
   <button id="skel" class="on">🖐 Skelet</button>
   <button id="cam">🔄 Kamera</button>
 </nav>
+<div id="solid-controls" aria-label="3D shakllar boshqaruvi">
+  <select id="solid-shape" aria-label="3D shakl tanlash">
+    <option value="0">Kub</option><option value="1">Shar</option><option value="2">Piramida</option>
+    <option value="3">Konus</option><option value="4">Silindr</option><option value="5">Torus</option>
+    <option value="6">Dodekaedr</option><option value="7">Ikosaedr</option><option value="8">Oktaedr</option>
+    <option value="9">To‘rtburchak prizma</option><option value="10">Ellipsoid</option><option value="11">Tetraedr</option>
+  </select>
+  <button id="zoom-out" aria-label="Kichraytirish">−</button>
+  <button id="zoom-reset" aria-label="O‘lchamni tiklash">↺</button>
+  <button id="zoom-in" aria-label="Kattalashtirish">＋</button>
+</div>
 <div id="start">
   <h1>Hand Control<br>Magic</h1>
   <p>Qo‘lingiz bilan zarralar va 3D shakllarni boshqaring.</p>
@@ -179,6 +197,40 @@ const pm=new THREE.Mesh(pg,new THREE.MeshPhongMaterial({vertexColors:true,flatSh
 const lm=new THREE.LineSegments(new THREE.EdgesGeometry(pg),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.95}));pm.add(lm);
 function mkPrism(seg){pm.geometry.dispose();lm.geometry.dispose();pg=mkGeo(seg);pm.geometry=pg;lm.geometry=new THREE.EdgesGeometry(pg)}
 const pr=new THREE.Group();pr.add(pm);pr.visible=false;scene.add(pr);
+
+/* ---------- Haqiqiy hajmli 3D shakllar ---------- */
+const solidRoot=new THREE.Group();solidRoot.visible=false;scene.add(solidRoot);
+const solidMaterial=new THREE.MeshPhysicalMaterial({color:0x55dfff,metalness:.62,roughness:.22,clearcoat:1,clearcoatRoughness:.12,emissive:0x06243a,emissiveIntensity:.28});
+const solidEdgeMaterial=new THREE.LineBasicMaterial({color:0xcaf7ff,transparent:true,opacity:.48});
+const solidGeometries=[
+ ()=>new THREE.BoxGeometry(1.55,1.55,1.55),
+ ()=>new THREE.SphereGeometry(1,48,32),
+ ()=>new THREE.ConeGeometry(1.05,1.75,4,1),
+ ()=>new THREE.ConeGeometry(1,1.8,48,1),
+ ()=>new THREE.CylinderGeometry(.9,.9,1.8,48,1),
+ ()=>new THREE.TorusGeometry(.72,.28,24,80),
+ ()=>new THREE.DodecahedronGeometry(1.12,0),
+ ()=>new THREE.IcosahedronGeometry(1.12,0),
+ ()=>new THREE.OctahedronGeometry(1.2,0),
+ ()=>new THREE.BoxGeometry(2,1.25,1.1),
+ ()=>new THREE.SphereGeometry(1,48,32).scale(1.25,.78,.9),
+ ()=>new THREE.TetrahedronGeometry(1.25,0)
+];
+const solidNames=['Kub','Shar','Piramida','Konus','Silindr','Torus','Dodekaedr','Ikosaedr','Oktaedr','To‘rtburchak prizma','Ellipsoid','Tetraedr'];
+let solidIndex=0,solidScale=1,solidMesh=null,solidEdges=null;
+function setSolidShape(i){
+ solidIndex=(i+solidGeometries.length)%solidGeometries.length;
+ if(solidMesh){solidRoot.remove(solidMesh);solidMesh.geometry.dispose()}
+ if(solidEdges){solidRoot.remove(solidEdges);solidEdges.geometry.dispose()}
+ const geometry=solidGeometries[solidIndex]();
+ solidMesh=new THREE.Mesh(geometry,solidMaterial);
+ solidEdges=new THREE.LineSegments(new THREE.EdgesGeometry(geometry,22),solidEdgeMaterial);
+ solidMesh.add(solidEdges);solidRoot.add(solidMesh);
+ const picker=$('#solid-shape');if(picker)picker.value=String(solidIndex);
+ toast('🧊 '+solidNames[solidIndex]);
+}
+function setSolidScale(v){solidScale=Math.max(.45,Math.min(2.8,v));if(solidMesh)solidMesh.scale.setScalar(solidScale)}
+setSolidShape(0);
 scene.add(new THREE.AmbientLight(0xffffff,.75));
 const l1=new THREE.DirectionalLight(0xffffff,1.1);l1.position.set(-300,400,600);scene.add(l1);
 const l2=new THREE.DirectionalLight(0xff9a40,.6);l2.position.set(400,-200,300);scene.add(l2);
@@ -200,7 +252,7 @@ function onResults(r){
 }
 const S={x:W/2,y:H/2,s:150,roll:0,ang:0,len:300,pinch:0,vis:0,spin:0};
 const m4=new THREE.Matrix4(),eu=new THREE.Euler(),hint=$('#hint');let hintTxt='';
-const TIPS=['✋/✊ o‘lcham · 🤏 yoki 👏 qarsak — portlash · ✌️ ☝️ 👍 🤟 🤙 3 barmoq — shakllar · ⇆ surish — shakl · ⇅ rang/rejim','🙌 Ikki qo‘l orasida shakl · 🤏 tez aylanadi · ✌️ ☝️ 👍 🤟 — shakl turi · ⇆ ⇅ surish','🤏 Chimchilab havoda chizing · ⇅ yuqoriga — rang, pastga — rejim'];
+const TIPS=['✋/✊ o‘lcham · 🤏 yoki 👏 qarsak — portlash · ✌️ ☝️ 👍 🤟 🤙 3 barmoq — shakllar · ⇆ surish — shakl · ⇅ rang/rejim','🙌 Ikki qo‘l orasida shakl · 🤏 tez aylanadi · ✌️ ☝️ 👍 🤟 — shakl turi · ⇆ ⇅ surish','🤏 Chimchilab havoda chizing · ⇅ yuqoriga — rang, pastga — rejim','🧊 Haqiqiy 3D shakl · qo‘lni surib aylantiring · pastdagi + / − bilan o‘lchamni sozlang'];
 
 function update(dt,t){
  const live=performance.now()-lastSeen<400,n=live?hs.length:0,mn=Math.min(W,H);
@@ -221,6 +273,12 @@ function update(dt,t){
  pts.visible=ph.visible=mode===0;pr.visible=mode===1&&S.vis>.02;
  if(pr.visible){const L=Math.max(S.len,1)*S.vis,rad=Math.min(Math.max(L*.17,8),mn*.22);
   pr.position.set(S.x,H-S.y,0);pr.rotation.z=S.ang;pm.scale.set(L,rad,rad);pm.rotation.x=S.spin}
+ solidRoot.visible=mode===3&&S.vis>.02;
+ if(solidRoot.visible){
+  solidRoot.position.set(S.x,H-S.y,0);
+  solidRoot.rotation.set((S.y/H-.5)*1.05,(S.x/W-.5)*1.7,S.roll+S.spin*.12);
+  solidRoot.scale.setScalar(solidScale*S.vis);
+ }
  const ht=n?TIPS[mode]:'✋ Qo‘l(lar)ingizni kameraga ko‘rsating';
  if(ht!==hintTxt){hint.textContent=hintTxt=ht}
  gesture(dt,n);audioTick();if(mode===2)trail(dt,t,n);else if(trailOn)clearTrail();
@@ -258,7 +316,7 @@ function clearTrail(){tx.setTransform(1,0,0,1,0,0);tx.clearRect(0,0,tr.width,tr.
 const SHAPE_N=['Galaktika','Sfera','Yurak','Halqa','Yulduz','Saturn','Girdob','Gul'],PRISM_N=['Uchburchak prizma','To‘rtburchak','Oltiburchak','Silindr'],PAL_N=['Olov','Muz','Zumrad','Pushti','Oltin','Aurora'],MODE_N=['✨ Zarra','🔷 Prizma','✍️ Chizish'],SEG=[3,4,6,24];
 let gk='',gt=0,armed=true,segI=0;
 function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),1400)}
-function nextShape(d,i){d=d||1;if(mode===1){segI=i==null?(segI+d+4)%4:i%4;mkPrism(SEG[segI]);toast('🔷 '+PRISM_N[segI])}else{shapeI=i==null?(shapeI+d+shapes.length)%shapes.length:i;setShape(shapeI);setMode(0);toast('🌀 '+SHAPE_N[shapeI])}sfx('shape')}
+function nextShape(d,i){d=d||1;if(mode===1){segI=i==null?(segI+d+4)%4:i%4;mkPrism(SEG[segI]);toast('🔷 '+PRISM_N[segI])}else if(mode===3){setSolidShape(i==null?solidIndex+d:i)}else{shapeI=i==null?(shapeI+d+shapes.length)%shapes.length:i;setShape(shapeI);setMode(0);toast('🌀 '+SHAPE_N[shapeI])}sfx('shape')}
 function nextColor(){palI=(palI+1)%PAL.length;setPal();toast('🎨 '+PAL_N[palI]);sfx('color')}
 function nextMode(){setMode((mode+1)%3);toast(MODE_N[mode]);sfx('shape')}
 const GS={peace:2,point:3,thumb:4,rock:1,call:5,three:6};let sw=[],swT=0,gh=[],sg='',dh=[],clT=0;
@@ -402,9 +460,13 @@ $('#go').onclick=async()=>{
 
 /* ---------- Tugmalar ---------- */
 const mb=document.querySelectorAll('[data-m]');
-const setMode=m=>{mode=m;mb.forEach(b=>b.classList.toggle('on',+b.dataset.m===m));hintTxt=''};
+const setMode=m=>{mode=m;mb.forEach(b=>b.classList.toggle('on',+b.dataset.m===m));$('#solid-controls').classList.toggle('show',m===3);hintTxt=''};
 mb.forEach(b=>b.onclick=()=>setMode(+b.dataset.m));
 $('#shape').onclick=()=>nextShape();$('#color').onclick=nextColor;
+$('#solid-shape').onchange=e=>setSolidShape(+e.target.value);
+$('#zoom-out').onclick=()=>setSolidScale(solidScale-.15);
+$('#zoom-in').onclick=()=>setSolidScale(solidScale+.15);
+$('#zoom-reset').onclick=()=>setSolidScale(1);
 $('#cam').onclick=async()=>{if(!hands)return;facing=facing==='user'?'environment':'user';
  try{await openCam();toast(mir?'📷 Old kamera':'📷 Orqa kamera')}catch(e){facing=facing==='user'?'environment':'user';openCam().catch(()=>{});toast('Kamera almashmadi')}};
 $('#skel').onclick=e=>{showSk=!showSk;e.currentTarget.classList.toggle('on',showSk)};
